@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI 新加坡房产顾问 · Demo</title>
+  <style>
+    /* ======== 基础布局 & 主题色 ======== */
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 60%);
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px 80px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 720px;
+      background: rgba(15,23,42,0.7);
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow:
+        0 30px 80px rgba(0,0,0,0.8),
+        0 0 120px rgba(56,189,248,0.15);
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(10px);
+    }
+
+    /* ======== 顶部 Header ======== */
+    .header {
+      padding: 24px 24px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .title-row h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #fff;
+      margin: 0;
+      line-height: 1.3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .beta-pill {
+      background: linear-gradient(90deg, #38bdf8 0%, #6366f1 100%);
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      line-height: 1.2;
+    }
+
+    .hint {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+    .hint b {
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    /* ======== 聊天消息区 ======== */
+    .chat-window {
+      flex: 1;
+      min-height: 320px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding: 16px 24px 24px;
+      scroll-behavior: smooth;
+    }
+
+    /* 每条消息外层 */
+    .msg-row {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    /* 区分左右（用户在右边 / AI在左边）*/
+    .msg-row.user {
+      flex-direction: row-reverse;
+    }
+    .msg-row.user .avatar {
+      background: linear-gradient(135deg,#6366f1 0%,#0ea5e9 100%);
+    }
+    .msg-row.ai .avatar {
+      background: linear-gradient(135deg,#14b8a6 0%,#0ea5e9 100%);
+    }
+
+    /* 头像圆点 */
+    .avatar {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    /* 气泡本体 */
+    .bubble {
+      max-width: 80%;
+      background: rgba(30,41,59,0.8);
+      border: 1px solid rgba(255,255,255,0.07);
+      color: #f8fafc;
+      font-size: 14px;
+      line-height: 1.5;
+      border-radius: 16px;
+      padding: 12px 16px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+    }
+
+    .msg-row.user .bubble {
+      background: rgba(99,102,241,0.18);
+      border: 1px solid rgba(99,102,241,.4);
+    }
+
+    .bubble .label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .bubble .content {
+      font-size: 14px;
+      color: #f8fafc;
+      line-height: 1.5;
+    }
+
+    /* ======== 输入区 ======== */
+    .input-panel {
+      border-top: 1px solid rgba(255,255,255,0.07);
+      background: rgba(15,23,42,0.5);
+      padding: 16px 24px 24px;
+      border-radius: 0 0 20px 20px;
+    }
+
+    .input-label {
+      font-size: 13px;
+      color: #cbd5e1;
+      font-weight: 500;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .input-label span.tips {
+      background: rgba(30,41,59,0.7);
+      border: 1px solid rgba(255,255,255,0.07);
+      color: #94a3b8;
+      font-size: 12px;
+      line-height: 1.2;
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    .input-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 46px;
+      max-height: 120px;
+      resize: none;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(15,23,42,0.6);
+      color: #f8fafc;
+      font-size: 14px;
+      line-height: 1.4;
+      padding: 12px 14px;
+      font-family: inherit;
+      outline: none;
+      box-shadow:
+        0 20px 60px rgba(0,0,0,0.8),
+        0 0 80px rgba(99,102,241,0.2);
+    }
+    textarea::placeholder {
+      color: #64748b;
+    }
+
+    .btn-send {
+      flex-shrink: 0;
+      min-width: 110px;
+      background: radial-gradient(circle at 0% 0%, #6366f1 0%, #0ea5e9 100%);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow:
+        0 20px 40px rgba(0,0,0,0.8),
+        0 0 60px rgba(56,189,248,0.4);
+      padding: 0 16px;
+      height: 46px;
+      line-height: 46px;
+      text-align: center;
+      white-space: nowrap;
+      transition: all .15s ease;
+    }
+    .btn-send:active {
+      transform: scale(0.98);
+    }
+    .btn-send[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(1);
+    }
+
+    .footer-hint {
+      margin-top: 12px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #475569;
+      text-align: center;
+    }
+    .footer-hint a {
+      color: #94a3b8;
+      text-decoration: underline;
+    }
+
+    /* 滚动条样式（让深色背景更顺眼） */
+    .chat-window::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-window::-webkit-scrollbar-thumb {
+      background: rgba(148,163,184,0.3);
+      border-radius: 999px;
+    }
+    .chat-window::-webkit-scrollbar-track {
+      background: rgba(15,23,42,0.4);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部 Header -->
+    <div class="header">
+      <div class="title-row">
+        <h1>
+          🏠 AI 新加坡房产顾问
+          <span class="beta-pill">Beta</span>
+        </h1>
+      </div>
+      <div class="hint">
+        用中文和我聊天，比如：<br/>
+        <b>「帮我找300万以内永久地契两房，并且靠近地铁」</b><br/>
+        我会实时去你自己的房源数据库 + LLM 做检索和生成。
+      </div>
+    </div>
+
+    <!-- 聊天窗口 -->
+    <div id="chatWindow" class="chat-window">
+      <!-- 对话内容会在这里 append -->
+    </div>
+
+    <!-- 输入区域 -->
+    <div class="input-panel">
+      <div class="input-label">
+        <span>你的提问</span>
+        <span class="tips">我会记住上下文进行多轮对话</span>
+      </div>
+
+      <div class="input-row">
+        <div class="input-box">
+          <textarea id="userInput" placeholder="例如：‘预算300万左右，最好永久地契，2房或3房都行，最好走路5分钟到地铁’"></textarea>
+        </div>
+        <button id="sendBtn" class="btn-send">发送</button>
+      </div>
+
+      <div class="footer-hint">
+        本 Demo 由你的私有爬虫数据库 + n8n 工作流 + 向量检索 + LLM 提供支持。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************** 配置区：改成你的生产 webhook 地址 ****************/
+
+    // 填你的 n8n 生产 Webhook（不是 -test），比如：
+    // const WEBHOOK_URL = 'https://yetao2516.app.n8n.cloud/webhook/ask-ai';
+    const WEBHOOK_URL = 'https://yetao2516.app.n8n.cloud/webhook/ask-ai';
+
+    // 这个 token 要和你 n8n Code 节点里 EXPECTED_TOKEN 匹配
+    const SHARED_TOKEN = 'my-shared-secret';
+
+    // 给每个浏览器一个简单的 sessionId（用于多轮上下文）
+    // 简单起见，用当前时间戳
+    const SESSION_ID = 'sess-' + Date.now();
+
+
+    /*************** 聊天状态 & DOM 引用 ****************/
+
+    const chatWindow = document.getElementById('chatWindow');
+    const userInputEl = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    // 我们把对话存在一个数组里，格式：
+    // { role: 'user' | 'ai', text: '...' }
+    const messages = [];
+
+    // 初始化时加一条欢迎消息
+    pushMessage('ai', '您好，我是 AI 房产顾问，可以按您的预算、产权类型、地铁距离等条件帮您找新加坡房源。请问您的需求是？');
+    renderMessages();
+
+
+    /*************** 事件绑定 ****************/
+
+    sendBtn.addEventListener('click', handleSend);
+    userInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+
+    /*************** 主流程：发送用户请求，拿回复 ****************/
+
+    async function handleSend() {
+      const text = userInputEl.value.trim();
+      if (!text || sendBtn.disabled) return;
+
+      // 1. 前端立即渲染用户消息
+      pushMessage('user', text);
+      renderMessages();
+      userInputEl.value = '';
+
+      // 2. 显示“AI 正在思考中...”
+      const thinkingId = pushMessage('ai', '正在查询房源，请稍候…');
+      renderMessages();
+      scrollToBottom();
+
+      // 3. 禁用按钮防止重复点击
+      setLoading(true);
+
+      // 4. 调用后端 webhook (你的 n8n agent)
+      try {
+        const payload = {
+          sessionId: SESSION_ID,
+          message: text,
+          token: SHARED_TOKEN,
+        };
+
+        const resp = await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        });
+
+        if (!resp.ok) {
+          throw new Error('HTTP ' + resp.status);
+        }
+
+        // n8n Respond to Webhook 节点返回的内容
+        const data = await resp.json();
+        // 我们之前约定 Respond to Webhook 返回格式：
+        // { ok: true, answer: "LLM生成文本...", raw: {...}, timestamp: "..." }
+
+        const aiText = data && data.answer
+          ? data.answer
+          : '[系统] 暂未获取到回答，请稍后重试';
+
+        // 5. 用真实AI回答替换“正在查询房源…”
+        updateMessage(thinkingId, aiText);
+        renderMessages();
+        scrollToBottom();
+
+      } catch (err) {
+        console.error('请求失败:', err);
+        updateMessage(thinkingId, '[系统] 抱歉，查询失败了，可能后端暂时不可用。');
+        renderMessages();
+        scrollToBottom();
+      }
+
+      // 6. 恢复按钮
+      setLoading(false);
+    }
+
+
+    /*************** 工具函数：管理前端消息数组 & 渲染 ****************/
+
+    // 新增一条消息
+    function pushMessage(role, text) {
+      const msg = { role, text, id: genId() };
+      messages.push(msg);
+      return msg.id;
+    }
+
+    // 根据 id 更新一条消息（比如把“正在查询”替换成真实回答）
+    function updateMessage(id, newText) {
+      const m = messages.find(m => m.id === id);
+      if (m) m.text = newText;
+    }
+
+    // 给每条消息一个简单id
+    function genId() {
+      return 'msg-' + Math.random().toString(16).slice(2);
+    }
+
+    // 把 messages 渲染到 chatWindow
+    function renderMessages() {
+      chatWindow.innerHTML = '';
+
+      messages.forEach(msg => {
+        const isUser = msg.role === 'user';
+
+        const row = document.createElement('div');
+        row.className = 'msg-row ' + (isUser ? 'user' : 'ai');
+
+        // 头像
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar';
+        avatar.textContent = isUser ? '你' : 'AI';
+
+        // 气泡
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+
+        const label = document.createElement('div');
+        label.className = 'label';
+        label.textContent = isUser ? '你' : 'AI 顾问';
+
+        const content = document.createElement('div');
+        content.className = 'content';
+        content.textContent = msg.text; // 纯文本显示，防止XSS
+
+        bubble.appendChild(label);
+        bubble.appendChild(content);
+
+        row.appendChild(avatar);
+        row.appendChild(bubble);
+
+        chatWindow.appendChild(row);
+      });
+    }
+
+    function scrollToBottom() {
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    // 控制发送按钮loading样式
+    function setLoading(isLoading) {
+      if (isLoading) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = '查询中…';
+      } else {
+        sendBtn.disabled = false;
+        sendBtn.textContent = '发送';
+      }
+    }
+  </script>
+</body>
+</html>
